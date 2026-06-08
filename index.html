@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeeReclaim — Recover Your Uniswap Unclaimed Fees</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">⬡ FeeReclaim</div>
+    <button id="connectBtn" class="btn-outline">Connect Wallet</button>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="badge">Uniswap v3 · Ethereum &amp; Base</div>
+    <h1>Your liquidity fees<br/>are waiting for you.</h1>
+    <p class="subtitle">We found unclaimed fees sitting in your Uniswap position.<br/>
+      Claim them in two clicks — we take 20%, you keep 80%.</p>
+  </section>
+
+  <!-- CLAIM CARD -->
+  <section class="card-section">
+    <div class="card" id="claimCard">
+
+      <!-- Loading state -->
+      <div id="stateLoading" class="state">
+        <div class="spinner"></div>
+        <p>Loading position data…</p>
+      </div>
+
+      <!-- No position ID provided -->
+      <div id="stateNoId" class="state hidden">
+        <div class="icon">🔍</div>
+        <h2>Enter a Position ID</h2>
+        <p>Add <code>?position=YOUR_ID</code> to the URL, or paste one below.</p>
+        <div class="input-row">
+          <input id="manualId" type="number" placeholder="e.g. 1043489" />
+          <button class="btn-primary" onclick="loadFromInput()">Load</button>
+        </div>
+      </div>
+
+      <!-- Position loaded -->
+      <div id="statePosition" class="state hidden">
+
+        <div class="position-header">
+          <div class="pair-badge" id="pairBadge">ETH / USDC</div>
+          <div class="position-id" id="positionIdLabel">#—</div>
+        </div>
+
+        <div class="fees-display">
+          <div class="fee-row">
+            <span class="fee-label">Unclaimed fees</span>
+            <span class="fee-amount" id="totalFeeUsd">$0.00</span>
+          </div>
+          <div class="fee-breakdown">
+            <div class="fee-token" id="feeToken0">— TOKEN0</div>
+            <div class="fee-token" id="feeToken1">— TOKEN1</div>
+          </div>
+        </div>
+
+        <div class="split-display">
+          <div class="split-item yours">
+            <div class="split-pct">80%</div>
+            <div class="split-label">You receive</div>
+            <div class="split-usd" id="ownerUsd">$0.00</div>
+          </div>
+          <div class="split-divider">+</div>
+          <div class="split-item service">
+            <div class="split-pct">20%</div>
+            <div class="split-label">Service fee</div>
+            <div class="split-usd" id="serviceUsd">$0.00</div>
+          </div>
+        </div>
+
+        <div class="inactive-notice" id="inactiveNotice"></div>
+
+        <!-- Steps -->
+        <div class="steps">
+
+          <div class="step" id="step1">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">Approve this contract</div>
+              <div class="step-desc">Grants permission to collect fees from this position only. Your position NFT stays in your wallet.</div>
+              <button class="btn-primary" id="approveBtn" onclick="approveContract()">Approve</button>
+            </div>
+          </div>
+
+          <div class="step" id="step2">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title">Claim your fees</div>
+              <div class="step-desc">Fees are split automatically by the contract — no trust required.</div>
+              <button class="btn-primary" id="claimBtn" onclick="claimFees()" disabled>Claim fees</button>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="contract-link">
+          <a id="etherscanLink" href="#" target="_blank">View contract on Etherscan ↗</a>
+          &nbsp;·&nbsp;
+          <a href="contract/FeeReclaimer.sol" target="_blank">View source code ↗</a>
+        </div>
+
+      </div>
+
+      <!-- Success state -->
+      <div id="stateSuccess" class="state hidden">
+        <div class="icon success-icon">✓</div>
+        <h2>Fees claimed!</h2>
+        <p id="successMsg">Your share has been sent to your wallet.</p>
+        <a id="txLink" href="#" target="_blank" class="btn-outline">View transaction ↗</a>
+      </div>
+
+      <!-- Error state -->
+      <div id="stateError" class="state hidden">
+        <div class="icon">⚠</div>
+        <h2 id="errorTitle">Something went wrong</h2>
+        <p id="errorMsg"></p>
+        <button class="btn-outline" onclick="location.reload()">Try again</button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how-it-works">
+    <h2>How it works</h2>
+    <div class="steps-grid">
+      <div class="info-step">
+        <div class="info-num">1</div>
+        <div>
+          <strong>We find your fees</strong>
+          <p>We scan all Uniswap v3 positions and identify wallets with significant unclaimed fees that have been idle for months.</p>
+        </div>
+      </div>
+      <div class="info-step">
+        <div class="info-num">2</div>
+        <div>
+          <strong>You approve the contract</strong>
+          <p>One transaction grants our contract permission to collect fees from your specific position. Your NFT stays in your wallet.</p>
+        </div>
+      </div>
+      <div class="info-step">
+        <div class="info-num">3</div>
+        <div>
+          <strong>Fees split automatically</strong>
+          <p>The smart contract collects your fees and splits them: 80% to you, 20% to us. Enforced by code — no trust required.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECURITY NOTE -->
+  <section class="security">
+    <h3>🔒 Security</h3>
+    <p>The fee split is <strong>immutable</strong> — hardcoded at deployment, cannot be changed. The contract can only collect fees; it cannot transfer your position NFT. Source code is fully verified on Etherscan. You remain in control at every step.</p>
+  </section>
+
+  <footer>
+    <p>FeeReclaim · Built on Ethereum &amp; Base · <a href="contract/FeeReclaimer.sol">Contract source</a></p>
+  </footer>
+
+  <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
